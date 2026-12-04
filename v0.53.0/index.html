@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+// A program file here is stored gzipped, because GitHub refuses files over 100 MB. It is unpacked as the app asks for it.
+(() => {
+  const packed = new Set(["solidcraft-web-b57733a5cf9c3191_bg.wasm"].map((name) => new URL(name, location.href).pathname));
+  const real = window.fetch;
+  window.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, location.href);
+    if (url.origin !== location.origin || !packed.has(url.pathname)) return real.call(window, input, init);
+    return real.call(window, url.pathname + '.gz', init).then((r) => (r.ok
+      ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } })
+      : r));
+  };
+})();
+</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>SolidCraft</title>
+  <meta name="description" content="Open-source parametric CAD built in Rust. Desktop, browser, and MCP for AI agents.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://solidcraft.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SolidCraft">
+  <meta property="og:title" content="SolidCraft: try it in your browser">
+  <meta property="og:description" content="Open-source parametric CAD built in Rust. Desktop, browser, and MCP for AI agents.">
+  <meta property="og:url" content="https://app.solidcraft.io/">
+  <meta property="og:image" content="https://docs.solidcraft.io/og.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="SolidCraft: open-source parametric CAD built in Rust">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SolidCraft: try it in your browser">
+  <meta name="twitter:description" content="Open-source parametric CAD built in Rust. Desktop, browser, and MCP for AI agents.">
+  <meta name="twitter:image" content="https://docs.solidcraft.io/og.png">
+  <meta name="twitter:image:alt" content="SolidCraft: open-source parametric CAD built in Rust">
+  
+<script type="module">
+import init, * as bindings from './solidcraft-web-b57733a5cf9c3191.js';
+const wasm = await init({ module_or_path: './solidcraft-web-b57733a5cf9c3191_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <!-- The Forms compute worker runs the app's own wasm (src/compute_worker.rs). -->
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  <!-- A drawing's Arabic, Korean and Chinese text: each fetched once, when a drawing needs it. -->
+  
+  
+  
+  
+  
+  
+  
+  
+  <link rel="stylesheet" href="./loading-fa23566dd89fa92b.css" integrity="sha384-euwKh4irKhe2/jloPXvLM24Jyb1hGwXpW8te2IFuClbPEShB7WM0y+ZiFiHMDnKJ"/>
+  
+  <!-- Installable as an app (manifest.webmanifest); the icons are the Linux exports of the app mark. -->
+  <meta name="theme-color" content="#343840">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/32x32/io.tangencylabs.solidcraft.png">
+  <link rel="apple-touch-icon" href="icons/256x256/io.tangencylabs.solidcraft.png">
+  
+  
+  
+  
+  
+<link rel="modulepreload" href="./solidcraft-web-b57733a5cf9c3191.js" crossorigin="anonymous" integrity="sha384-Z0X51a3Ff1RhLhAP1zLVsBqTHCwSRVpP6UNp6tpV2bdDyH2c8JhF6wN4jucKnM88"></head>
+<body>
+  <canvas id="solidcraft_canvas"></canvas>
+  <div id="solidcraft_loading" role="status"><img src="loading-logo.svg" alt=""><span class="sr-only">Loading SolidCraft&hellip;</span></div>
+  <script>
+    // Offline use and updates (sw.js; written into release builds by `cargo xtask web-offline`).
+    if ("serviceWorker" in navigator) {
+      // A first visit keeps its own download of the app's wasm for the worker, which keeps what its
+      // build's cache already holds (sw.js `keep()`), so the app isn't downloaded twice when the
+      // browser's HTTP cache can't hold it. Only bytes with the SHA-256 that build.json lists go into
+      // that build's cache; on any error the worker downloads them itself.
+      const fetchFirst = window.fetch, keeping = [];
+      const keepForWorker = async (response) => {
+        const base = new URL("./", location.href), file = response.url.slice(base.href.length);
+        const [build, body] = await Promise.all([fetchFirst("build.json", { cache: "no-store" }).then((r) => r.json()), response.arrayBuffer()]);
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body));
+        const sha256 = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+        if (!response.url.startsWith(base.href) || !build.files.some((f) => f.file === file && f.sha256 === sha256)) return;
+        const cache = await caches.open(`solidcraft-app ${base.pathname} ${build.version}`);
+        await cache.put(response.url, new Response(body, { headers: response.headers }));
+      };
+      if (!navigator.serviceWorker.controller) {
+        window.fetch = (...args) => {
+          const response = fetchFirst(...args);
+          keeping.push(response.then((r) => r.ok && r.url.endsWith(".wasm") && keepForWorker(r.clone())).catch(() => {}));
+          return response;
+        };
+      }
+      addEventListener("load", () => {
+        window.fetch = fetchFirst;
+        Promise.all(keeping).then(() => navigator.serviceWorker.register("sw.js")).catch(() => {});
+      });
+    }
+    // Install as an app: the browser's offer can come before the app runs, so it is kept here for
+    // the app's File ▸ Install app… item (src/install.rs). Installed, the browser makes no more offers.
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.solidcraftInstall = e; });
+    addEventListener("appinstalled", () => { window.solidcraftInstall = null; });
+  </script>
+</body>
+</html>
