@@ -6,4 +6,4 @@ Hosted copies of older browser (WebAssembly) builds of [solidcraft](https://gith
 - Specific version: `/solidcraft/v<version>/`
 - Version list: `/solidcraft/versions.json`
 
-Each version folder is the unmodified contents of upstream's `solidcraft-web-<version>.zip` release asset, including its license files. Upstream license: Apache-2.0. A scheduled workflow mirrors new releases.
+Each version folder is the unmodified contents of upstream's `solidcraft-web-<version>.zip` release asset, including its license files. One exception: GitHub refuses files over 100 MB, so where a program file is larger than that, `scripts/shrink.py` stores it compressed (`.wasm.gz`) and adds a short script to `index.html` that unpacks it as the app loads. Upstream license: Apache-2.0. A scheduled workflow mirrors new releases.
