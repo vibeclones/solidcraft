@@ -248,7 +248,7 @@ async function asset(event) {
   // can answer for that exact bundle without mixing glue and Wasm.
   const prefix = url("workers/");
   const workerFile = event.request.url.startsWith(prefix) && event.request.url.slice(prefix.length).split(/[?#]/)[0];
-  if (workerFile && /^[a-f0-9]{64}\/solidcraft-compute-worker(?:_loader\.js|\.js|_bg\.wasm)$/.test(workerFile)) {
+  if (workerFile && /^[a-f0-9]{64}\/solidcraft-compute-worker(?:_loader\.js|\.js|_bg\.wasm(?:\.gz)?)$/.test(workerFile)) {
     for (const name of await caches.keys()) {
       if (name === build || !name.startsWith(CACHE_PREFIX) || !(await has(name, COMPLETE))) continue;
       const part = await caches.match(event.request, { cacheName: name, ignoreSearch: true });

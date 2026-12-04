@@ -120,6 +120,8 @@ def main(folder):
                           lambda m: f'{m[1]}{new}{m[2]}{digest}"', text)
         if any(re.search(r'"file":\s*"%s"' % re.escape(n), text) for n in packed):
             sys.exit(f"{listing} still lists a file that was packed")
+        # The offline worker lets a background worker's files through by name; the packed name has to pass too.
+        text = text.replace(r"_bg\.wasm)$/", r"_bg\.wasm(?:\.gz)?)$/")
         # A new build number, so a browser that kept files under the old one fetches these.
         number = r'(\bVERSION = ")([^"]+)(", FILES)' if listing == "sw.js" else r'("version":\s*")([^"]+)(")'
         text = re.sub(number, lambda m: f"{m[1]}{m[2]}-packed{m[3]}", text, count=1)
