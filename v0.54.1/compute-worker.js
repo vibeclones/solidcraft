@@ -1,3 +1,15 @@
+// A program file here is stored gzipped, because GitHub refuses files over 100 MB. It is unpacked as it is asked for.
+;(() => {
+  const packed = new Set(["solidcraft-web-7fbfae90f8f8f754_bg.wasm"].map((name) => new URL(name, globalThis.location.href).pathname));
+  const real = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, globalThis.location.href);
+    if (url.origin !== globalThis.location.origin || !packed.has(url.pathname)) return real.call(globalThis, input, init);
+    return real.call(globalThis, url.pathname + '.gz', init).then((r) => (r.ok
+      ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } })
+      : r));
+  };
+})();
 // The Forms compute worker (src/compute_worker.rs): the app's own wasm, started in a worker.
 //
 // The page (src/form_check_worker.rs) sends the app's wasm-bindgen script and its compiled wasm,
