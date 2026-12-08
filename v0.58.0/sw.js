@@ -28,7 +28,7 @@
 // Unbuilt (VERSION "dev", as debug builds get it), the worker retires: it drops what a release
 // build kept and unregisters, so `trunk serve` after `trunk serve --release --no-autoreload`
 // shows the development build. Deploying this file unbuilt switches the worker off for everyone.
-/* @build */ const VERSION = "0.52.0-e3fc4947dc778688-w1", FILES = [{"file":"channel-storage.txt","sha256":"ddb9a0376068f8028c645b775315f7afd0e18e78a612cf81ef992b84696fc2ae"},{"file":"icons/256x256/io.tangencylabs.solidcraft.png","sha256":"71a3e492720571cf572faa51d86a7ff75e9d7dea0916142b51de835bf857c5af"},{"file":"icons/32x32/io.tangencylabs.solidcraft.png","sha256":"894552719c6bf8aa91f9d3ab3f1cb61836708f9ba00daf0324175ac82f16dfab"},{"file":"icons/512x512/io.tangencylabs.solidcraft.png","sha256":"84fde8ef270f5b32afa2d661749b4778a205e7df980dd67795c10f7f4a69e15d"},{"file":"index.html","sha256":"fc8912ae3abd3503995e32d1ad3266fa92734913b2796ddd7333257634d2d199"},{"file":"loading-fa23566dd89fa92b.css","sha256":"6beeebe803106340480ebee6554cf7c1c33a2ce0410bcb42d7fd4f78e3dee7f2"},{"file":"loading-logo.svg","sha256":"31d87162bb6a5a189bf60575981a1ef24c245d209783d9ad08b8318f66146e3d"},{"file":"manifest.webmanifest","sha256":"dfe478ab0f471db755846239088ce3e0231057c119f763b9a5309d2c5f6e8a9b"},{"file":"solidcraft-web-40c9a2ce1793998a.js","sha256":"e0e276780226bf1ae9c87e1e0afebe06467cb33c43dfe338c7c8db176c804766"},{"file":"solidcraft-web-40c9a2ce1793998a_bg.wasm.gz","sha256":"0b0761918b466465e754bb8a75989c7851b7525049145eccdb06222de36e08de"},{"file":"workers/c0683560cb48ff374ffb63ed8fd299e9f564acf5659db19c2c5edc9469457cc0/solidcraft-compute-worker.js","sha256":"9e61c57f32d858a9e9d35d74ecd01258a8f4c9bf2531448f2c1783ea4f95a42f"},{"file":"workers/c0683560cb48ff374ffb63ed8fd299e9f564acf5659db19c2c5edc9469457cc0/solidcraft-compute-worker_bg.wasm.gz","sha256":"9c08a0785c338c860bc524d407b15cccd75f96d9ea5effae92a0347c5bbb6aa5"},{"file":"workers/c0683560cb48ff374ffb63ed8fd299e9f564acf5659db19c2c5edc9469457cc0/solidcraft-compute-worker_loader.js","sha256":"0f0dcc4b68507004a0eb7a187b61123233b7968f32ab1b6d85b3528b7f5a973f"}];
+/* @build */ const VERSION = "0.58.0-9103ccf39b1d02cb-packed", FILES = [{"file":"channel-storage.txt","sha256":"ddb9a0376068f8028c645b775315f7afd0e18e78a612cf81ef992b84696fc2ae"},{"file":"compute-worker.js","sha256":"0b5704f671ef739f3e2aaaae44726bad0189f96f13b07374209808573c5d5d2f"},{"file":"icons/256x256/io.tangencylabs.solidcraft.png","sha256":"71a3e492720571cf572faa51d86a7ff75e9d7dea0916142b51de835bf857c5af"},{"file":"icons/32x32/io.tangencylabs.solidcraft.png","sha256":"894552719c6bf8aa91f9d3ab3f1cb61836708f9ba00daf0324175ac82f16dfab"},{"file":"icons/512x512/io.tangencylabs.solidcraft.png","sha256":"84fde8ef270f5b32afa2d661749b4778a205e7df980dd67795c10f7f4a69e15d"},{"file":"index.html","sha256":"5b5777bcf337dc2089f639f525aad84b7387e9faf1afe748ff04cd66fbfa4292"},{"file":"loading-634fa0b5b7122e99.css","sha256":"c367b829c0f7e6604ff6d2565c3f2459c896e05695dac23e36ac01395a3baaab"},{"file":"loading-logo.svg","sha256":"31d87162bb6a5a189bf60575981a1ef24c245d209783d9ad08b8318f66146e3d"},{"file":"manifest.webmanifest","sha256":"dfe478ab0f471db755846239088ce3e0231057c119f763b9a5309d2c5f6e8a9b"},{"file":"solidcraft-web-689e8a48ff676e83.js","sha256":"d1642d490a85c8e33124ce73108b31ff369f3dd907080243ade5ea27de3a26ee"},{"file":"solidcraft-web-689e8a48ff676e83_bg.wasm.gz","sha256":"4ac63323da142b96237bb67ca3d010447be5681d7a30d207ef05da05bc647ef3"}];
 const RETIRE = VERSION === "dev";
 
 const PATH = new URL(self.registration.scope).pathname;
@@ -51,6 +51,9 @@ const PAGE_LOADING_MS = 10 * 60 * 1000;
 
 const url = (file) => new URL(file, self.registration.scope).href;
 const has = (name, entry) => caches.match(url(entry), { cacheName: name }).then(Boolean);
+/** A kept build holds its whole app: COMPLETE, or kept by an earlier worker that left the separate
+ * Forms worker's files for later ("build-usable"); this build has none. */
+const whole = async (name) => (await has(name, COMPLETE)) || has(name, "build-usable");
 
 /** Run `fn` while using the cache `name`: it isn't deleted meanwhile. */
 const using = (name, fn) => navigator.locks.request(name, { mode: "shared" }, fn);
@@ -61,9 +64,19 @@ const drop = (name, unwanted) =>
 
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, "0")).join("");
 
+/** A file's bytes and headers, fetched with HTTP cache mode `mode`; fails unless they are this build's. */
+async function download(file, sha256, mode, signal) {
+  const response = await fetch(new Request(url(file), { cache: mode }), { signal });
+  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+  const body = await response.arrayBuffer();
+  if (hex(await crypto.subtle.digest("SHA-256", body)) !== sha256) throw new Error(`${file}: not this build's`);
+  return [body, response.headers];
+}
+
 /**
- * Keep every file of a build (an earlier partial download is resumed); resolves to its cache's
- * name. The first file that fails cancels the others.
+ * Keep every file of a build (an earlier partial download is resumed, and what a first visit's page
+ * already kept is used: index.html puts only files with this build's SHA-256 here); resolves to
+ * its cache's name. The first file that fails cancels the others.
  */
 function keep(version, files) {
   const name = CACHE_PREFIX + version;
@@ -76,12 +89,12 @@ function keep(version, files) {
       files.map(async ({ file, sha256 }) => {
         try {
           if (await cache.match(url(file))) return;
-          // `no-cache`: revalidate with the server, so a stale HTTP-cached page never mixes builds.
-          const response = await fetch(new Request(url(file), { cache: "no-cache" }), { signal: cancel.signal });
-          if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
-          const body = await response.arrayBuffer();
-          if (hex(await crypto.subtle.digest("SHA-256", body)) !== sha256) throw new Error(`${file}: not this build's`);
-          await cache.put(url(file), new Response(body, { headers: response.headers }));
+          // The browser's HTTP cache first (the page has just loaded most files), which saves asking
+          // the server. A copy only counts when its SHA-256 is this build's, so a stale one never mixes
+          // builds; anything else is revalidated with the server (`no-cache`).
+          const cached = await download(file, sha256, "force-cache", cancel.signal).catch(() => null);
+          const [body, headers] = cached || (await download(file, sha256, "no-cache", cancel.signal));
+          await cache.put(url(file), new Response(body, { headers }));
         } catch (error) {
           cancel.abort();
           throw error;
@@ -131,7 +144,7 @@ async function inUse() {
 async function sweep() {
   for (const name of await caches.keys()) {
     if (!name.startsWith(CACHE_PREFIX) || name === CACHE) continue;
-    await drop(name, async () => !(await has(name, COMPLETE)) || ((await has(name, RETIRED)) && !(await inUse()).has(name)));
+    await drop(name, async () => !(await whole(name)) || ((await has(name, RETIRED)) && !(await inUse()).has(name)));
   }
 }
 
@@ -235,26 +248,22 @@ async function launchOrKept(event) {
   return page;
 }
 
-/** A page's files come from the build it started, else the network. */
+/** A page's files (and its workers') come from the build it started, else the network. */
 async function asset(event) {
   const build = await startedBy(event.clientId).catch(() => null);
+  // A dedicated worker a page starts (the Forms compute worker, which runs the page's own wasm) gets
+  // its files from the page's build too.
+  if (event.request.destination === "worker" && event.resultingClientId && build) await started(event.resultingClientId, build).catch(() => {});
   const options = { cacheName: build, ignoreSearch: true };
   if (build && build !== NETWORK) {
     const kept = await caches.match(event.request, options);
     if (kept) return kept;
   }
-  // Imports by a dedicated worker can arrive without a page's build record.
-  // All three assets share a content digest, so a complete retained build
-  // can answer for that exact bundle without mixing glue and Wasm.
-  const prefix = url("workers/");
-  const workerFile = event.request.url.startsWith(prefix) && event.request.url.slice(prefix.length).split(/[?#]/)[0];
-  if (workerFile && /^[a-f0-9]{64}\/solidcraft-compute-worker(?:_loader\.js|\.js|_bg\.wasm(?:\.gz)?)$/.test(workerFile)) {
-    for (const name of await caches.keys()) {
-      if (name === build || !name.startsWith(CACHE_PREFIX) || !(await has(name, COMPLETE))) continue;
-      const part = await caches.match(event.request, { cacheName: name, ignoreSearch: true });
-      if (part) return part;
-    }
-    return fetch(event.request);
+  // A worker whose page isn't known (a browser that doesn't say which worker a worker script
+  // starts): this service worker's build's copy, else the network. The app's script is named after
+  // its contents, so its copy is the page's own.
+  if (!build && (await self.clients.get(event.clientId).catch(() => null))?.type === "worker") {
+    return (await caches.match(event.request, { cacheName: CACHE, ignoreSearch: true })) || fetch(event.request);
   }
   // A page whose build is not known, or whose build's copy is gone, would get another build's files
   // (a mixed page that never starts). It fails visibly instead: reloading starts a whole build.
