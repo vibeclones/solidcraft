@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><script>
-// A program file here is stored gzipped, because GitHub refuses files over 100 MB. It is unpacked as the app asks for it.
-(() => {
-  const packed = new Set(["solidcraft-web-b57733a5cf9c3191_bg.wasm"].map((name) => new URL(name, location.href).pathname));
-  const real = window.fetch;
-  window.fetch = (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : input, location.href);
-    if (url.origin !== location.origin || !packed.has(url.pathname)) return real.call(window, input, init);
-    return real.call(window, url.pathname + '.gz', init).then((r) => (r.ok
+// A program file here is stored gzipped, because GitHub refuses files over 100 MB. It is unpacked as it is asked for.
+;(() => {
+  const packed = new Set(["solidcraft-web-4c12a23baee69f64_bg.wasm"].map((name) => new URL(name, globalThis.location.href).pathname));
+  const real = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, globalThis.location.href);
+    if (url.origin !== globalThis.location.origin || !packed.has(url.pathname)) return real.call(globalThis, input, init);
+    return real.call(globalThis, url.pathname + '.gz', init).then((r) => (r.ok
       ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } })
       : r));
   };
@@ -36,8 +36,8 @@
   <meta name="twitter:image:alt" content="SolidCraft: open-source parametric CAD built in Rust">
   
 <script type="module">
-import init, * as bindings from './solidcraft-web-b57733a5cf9c3191.js';
-const wasm = await init({ module_or_path: './solidcraft-web-b57733a5cf9c3191_bg.wasm' });
+import init, * as bindings from './solidcraft-web-4c12a23baee69f64.js';
+const wasm = await init({ module_or_path: './solidcraft-web-4c12a23baee69f64_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -65,7 +65,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
   
   
   
-  <link rel="stylesheet" href="./loading-fa23566dd89fa92b.css" integrity="sha384-euwKh4irKhe2/jloPXvLM24Jyb1hGwXpW8te2IFuClbPEShB7WM0y+ZiFiHMDnKJ"/>
+  <link rel="stylesheet" href="./loading-634fa0b5b7122e99.css" integrity="sha384-EuibwuGPY0hN3v3JEwr5AseW2i3a78Qnn9XWAvrEjKKBcXZUC9na1ByzS/deLc21"/>
   
   <!-- Installable as an app (manifest.webmanifest); the icons are the Linux exports of the app mark. -->
   <meta name="theme-color" content="#343840">
@@ -77,7 +77,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
   
   
   
-<link rel="modulepreload" href="./solidcraft-web-b57733a5cf9c3191.js" crossorigin="anonymous" integrity="sha384-Z0X51a3Ff1RhLhAP1zLVsBqTHCwSRVpP6UNp6tpV2bdDyH2c8JhF6wN4jucKnM88"></head>
+<link rel="modulepreload" href="./solidcraft-web-4c12a23baee69f64.js" crossorigin="anonymous" integrity="sha384-wPnnvG/GD7Foz2bRW7SAuqjiJhHjJW6blUqKzX9Uty24HuxjMvBZD4/s9eEGy1VP"></head>
 <body>
   <canvas id="solidcraft_canvas"></canvas>
   <div id="solidcraft_loading" role="status"><img src="loading-logo.svg" alt=""><span class="sr-only">Loading SolidCraft&hellip;</span></div>
