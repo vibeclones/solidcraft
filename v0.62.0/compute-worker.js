@@ -1,6 +1,6 @@
 // A program file here is stored gzipped, because GitHub refuses files over 100 MB. It is unpacked as it is asked for.
 ;(() => {
-  const packed = new Set(["solidcraft-web-689e8a48ff676e83_bg.wasm"].map((name) => new URL(name, globalThis.location.href).pathname));
+  const packed = new Set(["solidcraft-web-7d714adddeb56b10_bg.wasm"].map((name) => new URL(name, globalThis.location.href).pathname));
   const real = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, globalThis.location.href);
