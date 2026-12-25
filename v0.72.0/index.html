@@ -3,7 +3,7 @@
 <head><script>
 // A program file here is stored gzipped, because GitHub refuses files over 100 MB. It is unpacked as it is asked for.
 ;(() => {
-  const packed = new Set(["solidcraft-web-99ea6799931d3b32_bg.wasm"].map((name) => new URL(name, globalThis.location.href).pathname));
+  const packed = new Set(["solidcraft-web-ec6e8538eefd897f_bg.wasm"].map((name) => new URL(name, globalThis.location.href).pathname));
   const real = globalThis.fetch;
   globalThis.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, globalThis.location.href);
@@ -36,8 +36,8 @@
   <meta name="twitter:image:alt" content="SolidCraft: open-source parametric CAD built in Rust">
   
 <script type="module">
-import init, * as bindings from './solidcraft-web-99ea6799931d3b32.js';
-const wasm = await init({ module_or_path: './solidcraft-web-99ea6799931d3b32_bg.wasm' });
+import init, * as bindings from './solidcraft-web-ec6e8538eefd897f.js';
+const wasm = await init({ module_or_path: './solidcraft-web-ec6e8538eefd897f_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -83,7 +83,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
   
   
   
-<link rel="modulepreload" href="./solidcraft-web-99ea6799931d3b32.js" crossorigin="anonymous" integrity="sha384-2pJL/1OaZ6KmeURu9hsuurG8kCS9rC0bCoq+cQ+XS9G6HP/2++WoAu18HnV+bRyt"></head>
+<link rel="modulepreload" href="./solidcraft-web-ec6e8538eefd897f.js" crossorigin="anonymous" integrity="sha384-oHOW9KERx6BXtowvu3Wfzotfiiq8sFzd7I1lAjqNRYt68FFBe4Pd2SQckWPYllZJ"></head>
 <body>
   <canvas id="solidcraft_canvas"></canvas>
   <div id="solidcraft_loading">
