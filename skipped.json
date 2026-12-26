@@ -89,5 +89,6 @@
   "0.67.0": "Left out to stay within our storage limit.",
   "0.67.1": "Left out to stay within our storage limit.",
   "0.68.0": "Left out to stay within our storage limit.",
-  "0.69.1": "Left out to stay within our storage limit."
+  "0.69.1": "Left out to stay within our storage limit.",
+  "0.73.0": "A file in its browser build is too large for us to host."
 }
